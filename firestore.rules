@@ -1,0 +1,157 @@
+rules_version = '2';
+
+// =========================================================
+// THE VELMORIC CODEX — firestore.rules
+// Cocok dengan kode di js/ (auth.js, storage.js, community.js,
+// accounts.js). Tempel di Firebase Console -> Firestore -> Rules
+// lalu Publish.
+//
+// Peran:
+//   pembaca : siapa pun yang login anonim (otomatis oleh situs)
+//   staf    : dokumen admins/<uid> dengan role "moderator"/"owner"
+//             dan aktif != false
+//   owner   : staf dengan role "owner"
+//
+// Akun owner PERTAMA dibuat manual di console:
+//   Authentication -> buat user, salin UID
+//   Firestore -> koleksi admins -> dokumen <UID>
+//     role = "owner", nama = "...", aktif = true
+// =========================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- fungsi bantu ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function adminDoc() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && adminDoc().role in ["moderator", "owner"]
+        && adminDoc().get("aktif", true) != false;
+    }
+
+    function isOwner() {
+      return isStaff() && adminDoc().role == "owner";
+    }
+
+    function isText(value, maxLen) {
+      return value is string && value.size() <= maxLen;
+    }
+
+    // ---------- konten publik ----------
+
+    // Entri terbit: semua orang membaca, hanya staf menulis.
+    match /karakter/{id} {
+      allow read: if true;
+      allow create, update, delete: if isStaff();
+    }
+
+    // Draf: hanya staf.
+    match /draf/{id} {
+      allow read, write: if isStaff();
+    }
+
+    // Riwayat revisi: staf membaca & menulis; hanya owner menghapus.
+    match /revisi/{id} {
+      allow read, create: if isStaff();
+      allow update: if false;
+      allow delete: if isOwner();
+    }
+
+    // Log aktivitas: staf membaca & menambah; tidak bisa diubah.
+    match /log/{id} {
+      allow read, create: if isStaff();
+      allow update: if false;
+      allow delete: if isOwner();
+    }
+
+    // Gambar unggahan (data URL). Dibaca semua orang, ditulis staf.
+    match /media/{id} {
+      allow read: if true;
+      allow create: if isStaff()
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000;
+      allow update, delete: if isStaff();
+    }
+
+    // Pengaturan situs (playlist, kategori, tema): baca publik, tulis owner.
+    match /pengaturan/{id} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    // ---------- akun staf ----------
+
+    match /admins/{uid} {
+      // Pengguna boleh membaca dokumen peran miliknya (untuk cek peran);
+      // owner boleh membaca semuanya (daftar moderator).
+      allow get: if signedIn() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner();
+
+      // Hanya owner membuat/menghapus peran. Peran owner tidak bisa
+      // dibuat lewat aplikasi: buat manual di console.
+      allow create: if isOwner() && request.resource.data.role == "moderator";
+      allow delete: if isOwner() && resource.data.role != "owner";
+
+      // Owner mengatur aktif/nonaktif; staf hanya mengubah profilnya sendiri.
+      allow update: if isOwner()
+        || (isStaff()
+            && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(["nama", "bio", "diperbaruiPada"]));
+    }
+
+    // ---------- kontribusi pembaca ----------
+
+    // Usulan entri: semua pengguna login (termasuk anonim) boleh mengirim;
+    // hanya staf yang membaca dan memprosesnya.
+    match /usulan/{id} {
+      allow read, delete: if isStaff();
+      allow update: if false;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == "menunggu"
+        && request.resource.data.dikirimPada is string
+        && request.resource.data.keys().size() <= 60
+        && isText(request.resource.data.get("nama", ""), 200);
+    }
+
+    // Komentar: dibaca semua orang. Pembaca hanya boleh menulis sebagai
+    // "Pembaca Anonim" (tidak bisa menyamar jadi staf).
+    match /komentar/{id} {
+      allow read: if true;
+      allow update: if false;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(
+             ["entriId", "parentId", "teks", "uid", "nama", "peran", "dibuatPada"])
+        && request.resource.data.teks is string
+        && request.resource.data.teks.size() >= 1
+        && request.resource.data.teks.size() <= 1000
+        && isText(request.resource.data.entriId, 200)
+        && isText(request.resource.data.parentId, 200)
+        && isText(request.resource.data.nama, 80)
+        && (
+          isStaff()
+          || (request.resource.data.peran == "reader"
+              && request.resource.data.nama == "Pembaca Anonim")
+        );
+      // Staf menghapus apa saja; penulis menghapus komentarnya sendiri.
+      allow delete: if isStaff()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Selain koleksi di atas: ditolak.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
