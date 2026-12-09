@@ -148,7 +148,9 @@ export function formatYear(year, era) {
 }
 
 /** Daftar entri di sidebar, dikelompokkan per kategori (bisa dilipat). */
-export function sidebarHTML(list, currentId, loading, categories) {
+const SIDEBAR_GROUP_LIMIT = 40;
+
+export function sidebarHTML(list, currentId, loading, categories, query = "") {
   if (!list.length) return `<p class="empty">${loading ? "Memuat…" : "Belum ada entri."}</p>`;
 
   const groups = new Map();
@@ -164,17 +166,28 @@ export function sidebarHTML(list, currentId, loading, categories) {
   ];
 
   return order.map(name => {
-    const items = groups.get(name);
-    const open = items.some(entry => entry.id === currentId) || items.length <= 8;
+    const all = groups.get(name);
+    const open = all.some(entry => entry.id === currentId) || all.length <= 8;
+
+    // Batasi jumlah tautan yang dirender (arsip besar), entri aktif selalu ikut tampil.
+    let items = all;
+    if (all.length > SIDEBAR_GROUP_LIMIT) {
+      items = all.slice(0, SIDEBAR_GROUP_LIMIT);
+      const active = all.find(entry => entry.id === currentId);
+      if (active && !items.includes(active)) items = [...items, active];
+    }
+    const hidden = all.length - items.length;
+    const moreHref = `#/jelajah?k=${encodeURIComponent(name)}${query ? `&q=${encodeURIComponent(query)}` : ""}`;
 
     return `
       <details class="side-group-wrap"${open ? " open" : ""}>
-        <summary class="side-group">${icon(name)} ${esc(name)} <span>${items.length}</span></summary>
+        <summary class="side-group">${icon(name)} ${esc(name)} <span>${all.length}</span></summary>
         ${items.map(entry => `
           <a class="side-link${entry.id === currentId ? " active" : ""}" href="${entryHref(entry.id)}">
             <span class="side-avatar">${avatarHTML(entry)}</span>
             ${esc(entry.nama)}${entry._draft ? ` <small class="muted">(draf)</small>` : ""}
           </a>`).join("")}
+        ${hidden > 0 ? `<a class="side-more" href="${moreHref}">Lihat ${hidden} entri lainnya ›</a>` : ""}
       </details>`;
   }).join("");
 }
