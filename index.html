@@ -42,6 +42,8 @@
 
 <body class="splashing">
 
+<a class="skip-link" href="#main">Lewati ke konten utama</a>
+
 <!-- LAYAR PEMBUKA (ditutup oleh js/motion.js setelah arsip siap) -->
 
 <div class="splash" id="splash" role="status" aria-live="polite" aria-label="Memuat The Velmoric Codex">
@@ -111,7 +113,7 @@
             <svg class="ico thm-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
         </button>
 
-        <button class="btn icon-btn sound-btn" id="btnSound" type="button" aria-pressed="true" aria-label="Matikan suara klik" title="Suara klik: nyala">
+        <button class="btn icon-btn sound-btn" id="btnSound" type="button" aria-pressed="false" aria-label="Nyalakan suara klik" title="Suara klik: mati">
             <svg class="ico snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
             <svg class="ico snd-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>
         </button>
@@ -171,7 +173,7 @@
 
     </aside>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
         <div class="skeleton" aria-hidden="true">
             <div class="sk-line sk-title"></div>
             <div class="sk-line sk-sub"></div>
@@ -185,7 +187,7 @@
 
 <div class="modal-overlay" id="overlay">
 
-    <div class="modal modal-wide">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
 
         <button class="modal-close" id="closeModal" aria-label="Tutup">×</button>
 
@@ -222,11 +224,11 @@
 
 <div class="modal-overlay" id="loginOverlay">
 
-    <div class="modal" style="max-width:420px">
+    <div class="modal" style="max-width:420px" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
 
         <button class="modal-close" id="closeLogin" aria-label="Tutup">×</button>
 
-        <h2>Akses Staf</h2>
+        <h2 id="loginTitle">Akses Staf</h2>
 
         <p class="muted" style="font-size:13px;margin-bottom:20px">
             Khusus moderator dan owner. Pembaca tidak perlu login;
@@ -275,7 +277,7 @@
 
 <div class="modal-overlay" id="historyModal">
 
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
 
         <button class="modal-close" id="closeHistory" aria-label="Tutup">×</button>
 
@@ -291,7 +293,7 @@
 
 <div class="modal-overlay lightbox" id="lightbox">
 
-    <div class="lightbox-box">
+    <div class="lightbox-box" role="dialog" aria-modal="true" aria-label="Galeri gambar">
 
         <button class="modal-close" id="closeLightbox" aria-label="Tutup">×</button>
 
@@ -314,11 +316,11 @@
 
 <div id="appStatus" class="toast status" role="status" aria-live="polite" hidden></div>
 
-<!-- PEMUTAR MUSIK (hanya terlihat untuk moderator & owner) -->
+<!-- PEMUTAR MUSIK (terlihat untuk semua pembaca bila ada lagu) -->
 
 <audio id="bgMusic" preload="metadata"></audio>
 
-<div class="bottom-player" id="musicPlayer" aria-label="Pemutar musik">
+<div class="bottom-player" id="musicPlayer" role="region" aria-label="Pemutar musik">
 
     <span class="track-title" id="trackTitle">Belum ada musik</span>
 
