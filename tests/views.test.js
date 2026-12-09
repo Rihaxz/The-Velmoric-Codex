@@ -108,3 +108,18 @@ test("smoke: ikon SVG & kategori, tanpa emoji di tombol", () => {
   assert.ok(chipsHTML(new Map([["Karakter", 1]]), "", 1, BASE_CATEGORIES).includes("<svg"));
   assert.ok(sidebarHTML([entry], null, false, BASE_CATEGORIES).includes("side-group"));
 });
+
+test("sidebar: grup besar dibatasi, entri aktif tetap tampil, ada tautan 'lihat lainnya'", () => {
+  const many = Array.from({ length: 55 }, (_, i) => ({ id: `k${i}`, nama: `Tokoh ${i}`, kategori: "Karakter" }));
+
+  const html = sidebarHTML(many, "k54", false, ["Karakter"], "tok");
+
+  assert.ok(html.includes("Tokoh 54"), "entri aktif harus ikut dirender");
+  assert.ok(!html.includes("Tokoh 45<"), "entri di luar batas tidak dirender");
+  assert.ok(html.includes("Lihat 14 entri lainnya"));
+  assert.ok(html.includes("k=Karakter") && html.includes("q=tok"));
+  assert.ok(html.includes("<span>55</span>"), "jumlah total tetap benar");
+
+  const small = sidebarHTML(many.slice(0, 5), null, false, ["Karakter"]);
+  assert.ok(!small.includes("entri lainnya"));
+});
